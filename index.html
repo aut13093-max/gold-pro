@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="币安 XAUUSDT 黄金永续合约多周期结构、技术指标、风险仓位与广义凯利计算，只分析不下单。">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://fapi.binance.com wss://fstream.binance.com; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b7791f'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='700' text-anchor='middle' fill='white' font-family='sans-serif'%3EAu%3C/text%3E%3C/svg%3E">
+<title>GOLD PRO · 币安 XAUUSDT</title>
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--card:#fff;--ink:#16212c;--muted:#6b7a89;--line:#e3e8ee;--soft:#f6f8fa;--gold:#b7791f;--goldbg:#fbf1dc;--green:#0e9f6e;--greenbg:#e3f6ee;--red:#d9453d;--redbg:#fbe9e7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:#ffffffeb;border-bottom:1px solid var(--line);padding:10px max(16px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#e9b949,#b7791f);display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px}
+.brand b{display:block;font-size:17px;font-weight:800;line-height:1.2}
+.sub{font-size:12px;color:var(--muted)}
+button,input{font:inherit}
+button{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:9px 16px;font-weight:700;cursor:pointer}
+button.primary{background:var(--gold);color:#fff;border-color:var(--gold)}
+button:disabled{opacity:.6;cursor:wait}
+main{max-width:1120px;margin:auto;padding:18px 16px 36px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.hero .card{border-radius:20px}
+.label{font-size:12px;color:var(--muted);font-weight:600}
+h2{font-size:15px;margin:0 0 14px;font-weight:800}
+.price{font-size:clamp(38px,8vw,58px);font-weight:800;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.chg{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--muted);font-variant-numeric:tabular-nums}
+.chg.good{background:var(--greenbg)}.chg.bad{background:var(--redbg)}
+.good{color:var(--green)}.bad{color:var(--red)}.muted{color:var(--muted)}.small{font-size:12px}
+#spark{width:100%;height:150px;display:block;margin-top:14px}
+[hidden]{display:none!important}
+.price{transition:color .6s}.price.up{color:var(--green)}.price.dn{color:var(--red)}
+.verdict{display:flex;align-items:center;gap:12px;margin:8px 0 6px}
+.signal{display:inline-block;border-radius:12px;padding:6px 20px;background:var(--goldbg);color:var(--gold);font-size:28px;font-weight:800;letter-spacing:1px}
+.signal.buy{background:var(--greenbg);color:var(--green)}.signal.sell{background:var(--redbg);color:var(--red)}
+.tf{margin-top:16px;border-top:1px solid var(--line)}
+.tf div{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tf div:last-child{border-bottom:0}
+.tf b{font-weight:700}
+.mid{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}
+.range{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--greenbg),var(--soft) 50%,var(--redbg));border:1px solid var(--line);margin:30px 0 10px}
+.range i{position:absolute;top:-8px;width:4px;height:24px;border-radius:2px;background:var(--ink);left:50%;transform:translateX(-2px)}
+.range em{position:absolute;top:-26px;font-style:normal;font-size:12px;font-weight:700;transform:translateX(-50%);white-space:nowrap}
+.ends{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.ends b{display:block;font-size:17px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metric{padding:12px;background:var(--soft);border-radius:10px;min-width:0}
+.metric b{display:block;font-size:18px;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scen{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.scen>div{padding:14px 16px;border-radius:12px;background:var(--soft);border-left:4px solid var(--line)}
+.scen .up{border-left-color:var(--green)}.scen .dn{border-left-color:var(--red)}
+.scen b{display:block;margin-bottom:4px}
+.status{padding:11px 14px;border-radius:10px;background:var(--soft);color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.status.error{background:var(--redbg);color:var(--red)}
+.status.warn{background:var(--goldbg);color:#8a5a12;margin-top:14px}
+.calc{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+label{font-size:12px;color:var(--muted);font-weight:600}
+input{width:100%;background:#fff;color:var(--ink);border:1px solid #cfd7df;border-radius:10px;padding:10px 12px;margin-top:4px;font-variant-numeric:tabular-nums}
+input:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 3px var(--goldbg)}
+.calc button{margin-top:14px;width:100%}
+#riskResult{min-height:100%}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res div{padding:12px;background:var(--soft);border-radius:10px}
+.res span{display:block;font-size:12px;color:var(--muted)}
+.res b{font-size:18px;font-variant-numeric:tabular-nums}
+.res .wide{grid-column:1/-1;background:var(--goldbg)}.res .wide b{color:var(--gold)}
+.note{margin:10px 0 0;font-size:12px;color:var(--muted)}
+.kelly{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+.kelly textarea{width:100%;height:72px;background:#fff;color:var(--ink);border:1px solid #cfd7df;border-radius:10px;padding:10px 12px;margin-top:4px;font:inherit;resize:vertical}
+.kelly textarea:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 3px var(--goldbg)}
+.kbtns{display:flex;gap:10px;margin-top:14px}.kbtns button{flex:1;margin:0}
+.kt{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;font-variant-numeric:tabular-nums}
+.kt th,.kt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.kt th{color:var(--muted);font-weight:600}.kt th:first-child,.kt td:first-child{text-align:left}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 16px 28px}
+@media(max-width:760px){.hero,.mid,.calc,.scen,.kelly{grid-template-columns:1fr}.sub{display:none}header{padding:10px 14px}main{padding:12px 10px 28px}.card{padding:16px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark">Au</div><div><b>GOLD PRO</b><div class="sub">币安 XAUUSDT 永续，只分析不下单</div></div></div>
+ <button class="primary" id="refresh">刷新行情</button>
+</header>
+<main>
+<section class="hero">
+ <div class="card">
+  <div class="label">币安 XAUUSDT 最新价</div>
+  <div class="price" id="price">--</div>
+  <span class="chg" id="chg">近24小时 --</span> <span class="chg" id="live">连接中</span>
+  <svg id="spark" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="近期4H收盘价走势"></svg>
+  <div class="small muted" style="margin-top:8px"><span id="sparkNote">走势图加载中</span><br><span id="priceMeta">正在连接币安公开行情…</span>　数据截至 <span id="updated">--</span></div>
+  <div id="stale" class="status warn" hidden style="margin-top:10px"></div>
+ </div>
+ <div class="card">
+  <div class="label">量化结论</div>
+  <div class="verdict"><span class="signal" id="verdict">WAIT</span></div>
+  <div id="reason" class="small muted">等待周线、日线、4H和宏观条件确认。</div>
+  <div class="tf">
+   <div><span class="label">周线偏见 W1</span><b id="wTrend">加载中</b></div>
+   <div><span class="label">日线结构 D1</span><b id="dTrend">加载中</b></div>
+   <div><span class="label">4H 结构</span><b id="hTrend">加载中</b></div>
+  </div>
+ </div>
+</section>
+
+<section class="mid">
+ <div class="card">
+  <h2>现价在支撑与阻力之间的位置</h2>
+  <div class="range"><i id="marker"></i><em id="markerTip" style="left:50%">--</em></div>
+  <div class="ends"><div><span class="label">支撑参考（近50根4H低点）</span><b id="support">--</b></div><div style="text-align:right"><span class="label">阻力参考（近50根4H高点）</span><b id="resistance">--</b></div></div>
+ </div>
+ <div class="card">
+  <h2>技术指标（4H）</h2>
+  <div class="metrics">
+   <div class="metric"><span class="label">MA20</span><b id="ma20">--</b></div>
+   <div class="metric"><span class="label">MA50</span><b id="ma50">--</b></div>
+   <div class="metric"><span class="label">MA200</span><b id="ma200">--</b></div>
+   <div class="metric"><span class="label">RSI14</span><b id="rsi">--</b></div>
+   <div class="metric"><span class="label">ATR14（波动幅度）</span><b id="atr">--</b></div>
+   <div class="metric"><span class="label">K线数量</span><b id="count">--</b></div>
+  </div>
+ </div>
+</section>
+
+<section class="card">
+ <h2>技术方向场景（不是即时下单指令）</h2>
+ <div class="scen">
+  <div class="up"><b class="good">多头条件</b><div id="buyScenario" class="small muted">等待数据</div></div>
+  <div class="dn"><b class="bad">空头条件</b><div id="sellScenario" class="small muted">等待数据</div></div>
+ </div>
+ <div class="status warn">宏观过滤尚未接入：DXY、美国10年期收益率、CPI/NFP/FOMC日历缺失时，最终信号强制保持 WAIT。订单流（DOM、CVD、Footprint、热力图）也尚未接入。</div>
+</section>
+
+<section class="card">
+ <h2>仓位与风险计算（仅供计划）</h2>
+ <div class="calc">
+  <div>
+   <div class="formgrid">
+    <label>账户余额（USDT）<input id="balance" type="number" value="1000" min="0"></label>
+    <label>风险比例（最高1%）<input id="riskPct" type="number" value="1" min="0.01" max="1" step="0.01"></label>
+    <label>计划入场价<input id="entry" type="number" placeholder="输入计划入场价"></label>
+    <label>止损价<input id="stop" type="number" placeholder="输入止损价"></label>
+    <label>每单位合约价值（USDT/价格单位）<input id="unit" type="number" value="1" min="0.000001"></label>
+    <label>杠杆（最高10倍）<input id="leverage" type="number" value="5" min="1" max="10"></label>
+   </div>
+   <button id="calc" class="primary">计算风险仓位</button>
+  </div>
+  <div id="riskResult" class="status">请输入入场价和止损价。请以币安合约规格核对数量单位、最小下单量和保证金要求。</div>
+ </div>
+</section>
+
+<section class="card">
+ <h2>广义凯利仓位（币安黄金合约）</h2>
+ <div class="kelly">
+  <div>
+   <div class="formgrid">
+    <label>胜率（%）<input id="kP" type="number" value="45" min="1" max="99" step="0.1"></label>
+    <label>凯利系数（0.25 = 四分之一凯利）<input id="kK" type="number" value="0.5" min="0.05" max="1" step="0.05"></label>
+    <label>平均盈利幅度（价格涨跌 %）<input id="kB" type="number" value="1" min="0.01" step="0.01"></label>
+    <label>平均亏损幅度（止损距离 %）<input id="kA" type="number" value="0.5" min="0.01" step="0.01"></label>
+    <label>账户余额（USDT）<input id="kBal" type="number" value="1000" min="0"></label>
+    <label>杠杆上限（最高10倍）<input id="kLev" type="number" value="5" min="1" max="10"></label>
+    <label>单笔最大风险（占账户 %）<input id="kCap" type="number" value="1" min="0.1" max="5" step="0.1"></label>
+    <label>入场价（留空用现价）<input id="kEntry" type="number" placeholder="默认现价"></label>
+   </div>
+   <label style="display:block;margin-top:10px">历史每笔盈亏（价格涨跌 %，逗号或换行分隔，满10笔自动改用样本计算）<textarea id="kHist" placeholder="例如：1.2, -0.5, -0.5, 2.1, -0.4"></textarea></label>
+   <div class="kbtns"><button id="kAtr">按4H ATR填入</button><button id="kCalc" class="primary">计算凯利仓位</button></div>
+   <p class="note">公式：f* = p/a − q/b，其中 p 为胜率，q = 1 − p，a 为单笔亏损幅度，b 为单笔盈利幅度，f* 为名义仓位占净值的倍数。按4H ATR填入时，止损取1.5倍ATR，止盈取3倍ATR。</p>
+  </div>
+  <div id="kResult" class="status">填入胜率与盈亏幅度后点击计算。最终仓位同时受凯利系数、单笔风险上限和杠杆上限约束，取最小值。</div>
+ </div>
+</section>
+
+<section class="card">
+ <h2>数据连接状态</h2>
+ <div id="connection" class="status">尚未加载</div>
+ <p class="note">数据来源：币安 USDⓈ-M Futures 公共市场数据。此页面不要求 API Key，不读取账户、不访问持仓、不执行交易。TradFi 合约的价格指数、标记价格和休市时段机制可能与现货黄金及经纪商 XAUUSD 不同。</p>
+</section>
+</main>
+<noscript><p style="text-align:center;padding:20px">需要开启 JavaScript 才能加载行情。</p></noscript>
+<footer>GOLD PRO 币安 XAUUSDT 分析页，非投资建议，不自动下单。合约交易风险很高，可能损失全部本金。<br>输入的参数只保存在你自己的浏览器里，不会上传到任何服务器。</footer>
+<script>
+const API='https://fapi.binance.com/fapi/v1', $=id=>document.getElementById(id);let data={w:[],d:[],h:[]},px=null,busy=false,lastOk=0,lv=null,lastClose=null;
+const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'--';
+async function get(url,tries=2){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const r=await fetch(url,{cache:'no-store',signal:c.signal});clearTimeout(t);
+if(r.status===451||r.status===403)throw new Error('币安在当前网络或地区拒绝访问（HTTP '+r.status+'），请更换网络后重试');
+if(r.status===429||r.status===418)throw new Error('请求过于频繁被币安限流（HTTP '+r.status+'），稍后自动重试');
+if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+catch(e){clearTimeout(t);const err=e.name==='AbortError'?new Error('请求超时'):e instanceof TypeError?new Error('网络连接失败，可能离线、被广告拦截或被地区限制'):e;if(i>=tries||/拒绝访问|限流/.test(err.message))throw err;await new Promise(f=>setTimeout(f,800*(i+1)))}}}
+function paintPos(){if(!lv)return;const p=Number.isFinite(px)?px:lastClose,span=lv.r-lv.s,pos=span>0?Math.max(0,Math.min(100,(p-lv.s)/span*100)):50;$('marker').style.left=pos+'%';$('markerTip').style.left=Math.max(8,Math.min(92,pos))+'%';$('markerTip').textContent=fmt(p)}
+let tk;function setPrice(v){const old=px;px=v;const e=$('price');e.textContent=fmt(v);if(old!==null&&v!==old){e.className='price '+(v>old?'up':'dn');clearTimeout(tk);tk=setTimeout(()=>{e.className='price'},700)}paintPos()}
+function parseK(rows){return rows.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]})).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite))}
+function sma(a,n){if(a.length<n)return null;return a.slice(-n).reduce((s,x)=>s+x.c,0)/n}
+function rsi(a,n=14){if(a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i].c-a[i-1].c;if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+(g/n)/(l/n))}
+function atr(a,n=14){if(a.length<n+1)return null;let v=[];for(let i=a.length-n;i<a.length;i++)v.push(Math.max(a[i].h-a[i].l,Math.abs(a[i].h-a[i-1].c),Math.abs(a[i].l-a[i-1].c)));return v.reduce((s,x)=>s+x,0)/n}
+function trend(a){let m20=sma(a,20),m50=sma(a,50),m200=sma(a,200),last=a.at(-1);if(!last||m20===null||m50===null||m200===null)return '数据不足';if(last.c>m20&&m20>m50&&m50>m200)return '多头排列';if(last.c<m20&&m20<m50&&m50<m200)return '空头排列';return '震荡/混合'}
+function sr(a){let x=a.slice(-50);return {s:Math.min(...x.map(v=>v.l)),r:Math.max(...x.map(v=>v.h))}}
+function paintTrend(id,v){$(id).textContent=v;$(id).className=v.includes('多头')?'good':v.includes('空头')?'bad':''}
+function paintSpark(a){const s=a.slice(-120),cs=s.map(x=>x.c),mn=Math.min(...cs),mx=Math.max(...cs),W=600,H=150,p=8;
+const xs=i=>p+i*(W-2*p)/(s.length-1),ys=v=>H-p-(v-mn)/((mx-mn)||1)*(H-2*p);
+const pts=cs.map((v,i)=>xs(i).toFixed(1)+','+ys(v).toFixed(1)).join(' ');
+$('spark').innerHTML='<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b7791f" stop-opacity=".22"/><stop offset="1" stop-color="#b7791f" stop-opacity="0"/></linearGradient></defs><polygon points="'+p+','+H+' '+pts+' '+(W-p)+','+H+'" fill="url(#sg)"/><polyline points="'+pts+'" fill="none" stroke="#b7791f" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+$('sparkNote').textContent='近 '+s.length+' 根 4H 收盘价，区间 '+fmt(mn)+' 至 '+fmt(mx)}
+function analyze(){const w=trend(data.w),d=trend(data.d),h=trend(data.h),a=data.h,last=a.at(-1),m20=sma(a,20),m50=sma(a,50),m200=sma(a,200),rv=rsi(a),av=atr(a),levels=sr(a);
+paintTrend('wTrend',w);paintTrend('dTrend',d);paintTrend('hTrend',h);$('ma20').textContent=fmt(m20);$('ma50').textContent=fmt(m50);$('ma200').textContent=fmt(m200);$('rsi').textContent=rv===null?'不足':rv.toFixed(1);$('atr').textContent=fmt(av);$('support').textContent=fmt(levels.s);$('resistance').textContent=fmt(levels.r);$('count').textContent=a.length;$('updated').textContent=new Date(last.t).toLocaleString();
+paintSpark(a);
+if(a.length>6){const base=a.at(-7).c,ch=(last.c-base)/base*100;$('chg').textContent='近24小时 '+(ch>=0?'+':'')+ch.toFixed(2)+'%';$('chg').className='chg '+(ch>=0?'good':'bad')}
+lv=levels;lastClose=last.c;paintPos();
+const bull=w==='多头排列'&&d==='多头排列'&&h==='多头排列'&&rv!==null&&rv>45&&rv<70,bear=w==='空头排列'&&d==='空头排列'&&h==='空头排列'&&rv!==null&&rv>30&&rv<55;
+$('buyScenario').textContent=bull?'技术偏多候选：等待4H回踩支撑后收复、并确认宏观美元/收益率方向。':'需周线、日线、4H同向偏多，且4H回踩不破支撑后重新站回关键位。';
+$('sellScenario').textContent=bear?'技术偏空候选：等待4H反抽阻力失败、并确认宏观美元/收益率方向。':'需周线、日线、4H同向偏空，且4H反抽阻力失败后收盘确认。';
+$('verdict').textContent='WAIT';$('reason').textContent='技术数据已计算，但DXY、美债收益率和重大数据日历尚未接入；宏观过滤完成前不输出BUY/SELL。'}
+async function refresh(){if(busy)return;busy=true;$('refresh').disabled=true;$('refresh').textContent='加载中…';$('connection').textContent='正在读取币安 XAUUSDT TradFi 永续数据…';
+try{const qs=async(interval,limit)=>parseK(await get(API+'/continuousKlines?pair=XAUUSDT&contractType=TRADIFI_PERPETUAL&interval='+interval+'&limit='+limit));
+const [w,d,h,ticker]=await Promise.all([qs('1w',260),qs('1d',260),qs('4h',500),get(API+'/ticker/price?symbol=XAUUSDT')]);
+if(!w.length||!d.length||!h.length)throw new Error('币安返回空K线，暂不能分析');data={w,d,h};lastOk=Date.now();setPrice(Number(ticker.price));$('priceMeta').textContent='Binance Futures XAUUSDT 最新成交价，刷新于 '+new Date().toLocaleTimeString();analyze();$('connection').className='status';$('connection').textContent='连接成功。周线 '+w.length+' 根；日线 '+d.length+' 根；4H '+h.length+' 根。价格使用合约最新成交价；技术指标按合约K线计算。'}
+catch(e){$('connection').className='status error';$('connection').textContent='数据连接失败：'+e.message+'。未使用其他品种或模拟价格替代；请稍后重试。';$('verdict').textContent='WAIT';$('reason').textContent='行情源不可用，禁止输出交易方向。'}
+finally{busy=false;$('refresh').disabled=false;$('refresh').textContent='刷新行情'}}
+$('calc').onclick=()=>{const bal=+$('balance').value,pct=+$('riskPct').value,entry=+$('entry').value,stop=+$('stop').value,unit=+$('unit').value,lev=+$('leverage').value,out=$('riskResult');
+if(!(bal>0&&pct>0&&pct<=1&&entry>0&&stop>0&&unit>0&&lev>=1&&lev<=10&&entry!==stop)){out.className='status error';out.textContent='输入无效：风险比例最高1%，杠杆最高10倍，入场价和止损价必须不同。';return}
+const risk=bal*pct/100,qty=risk/(Math.abs(entry-stop)*unit),notional=qty*entry*unit,margin=notional/lev;
+out.className='';out.innerHTML='<div class="res"><div class="wide"><span>最大计划亏损</span><b>'+fmt(risk)+' USDT</b></div><div><span>理论数量</span><b>'+qty.toFixed(4)+'</b></div><div><span>名义价值</span><b>'+fmt(notional)+' USDT</b></div><div class="wide" style="background:var(--soft)"><span>估算初始保证金</span><b style="color:var(--ink)">'+fmt(margin)+' USDT</b></div></div><p class="note">未计手续费、资金费率、滑点及币安实际合约面值/数量步进。</p>'};
+$('kAtr').onclick=()=>{const o=$('kResult');if(!data.h.length||!Number.isFinite(px)){o.className='status error';o.textContent='行情尚未加载，暂时无法按ATR填入。';return}const av=atr(data.h);$('kA').value=(av*1.5/px*100).toFixed(2);$('kB').value=(av*3/px*100).toFixed(2);o.className='status';o.textContent='已按4H ATR14（'+fmt(av)+'）填入：止损1.5倍ATR，止盈3倍ATR。胜率请按你自己的回测填写。'};
+$('kCalc').onclick=()=>{const o=$('kResult'),err=m=>{o.className='status error';o.textContent=m},bal=+$('kBal').value,lev=+$('kLev').value,k=+$('kK').value,cap=+$('kCap').value/100,entry=+$('kEntry').value||px;
+let p=+$('kP').value/100,b=+$('kB').value/100,a=+$('kA').value/100,src='公式模式',emp=null;
+const hist=$('kHist').value.split(/[\s,;，；]+/).filter(Boolean).map(Number).filter(Number.isFinite).map(x=>x/100);
+const avg=x=>x.reduce((s,v)=>s+v,0)/x.length;
+if(hist.length>=10){const w=hist.filter(x=>x>0),l=hist.filter(x=>x<0);if(!w.length||!l.length){err('历史样本需要同时包含盈利和亏损的交易。');return}p=w.length/hist.length;b=avg(w);a=-avg(l);emp=hist;src='历史样本模式（'+hist.length+'笔）'}
+if(!(p>0&&p<1&&b>0&&a>0&&bal>0&&lev>=1&&lev<=10&&k>0&&k<=1&&cap>0&&cap<=.05&&entry>0)){err('输入无效：胜率须在0到100之间，盈亏幅度须大于0，凯利系数0到1，杠杆1到10倍，单笔风险最高5%，且需要有入场价或现价。');return}
+const q=1-p,exp=p*b-q*a;
+const g=f=>emp?emp.reduce((s,r)=>s+Math.log(1+f*r),0)/emp.length:(1-f*a>0?p*Math.log(1+f*b)+q*Math.log(1-f*a):-Infinity);
+let fs=p/a-q/b;
+if(emp){const mn=Math.min(...emp),fm=.999/-mn;let best=0,bg=0;for(let i=1;i<=2000;i++){const f=fm*i/2000,v=g(f);if(v>bg){bg=v;best=f}}fs=best}
+if(!(fs>0)){err('单笔期望为 '+(exp*100).toFixed(2)+'%，凯利比例不为正，这组参数不建议开仓。');return}
+const fR=cap/a,fL=lev,pc=x=>(x*100).toFixed(2)+'%';
+const plan=m=>{const fk=fs*m,f=Math.min(fk,fR,fL),why=f===fL&&fL<=fR&&fL<fk?'杠杆上限':f===fR&&fR<fk?'单笔风险上限':'凯利仓位';return{fk,f,why,loss:f*a,gain:f*b,g:g(f)}};
+const m=plan(k),notional=bal*m.f,qty=notional/entry,margin=notional/lev;
+const rows=[['全凯利',1],['半凯利',.5],['四分之一凯利',.25]].map(([n,x])=>{const r=plan(x);return '<tr><td>'+n+'</td><td>'+r.f.toFixed(2)+' 倍</td><td>'+pc(r.loss)+'</td><td>'+pc(r.g)+'</td></tr>'}).join('');
+o.className='';o.innerHTML='<div class="res"><div><span>全凯利仓位 f*（'+src+'）</span><b>'+fs.toFixed(2)+' 倍净值</b></div><div><span>单笔期望（占仓位）</span><b>'+pc(exp)+'</b></div><div class="wide"><span>建议名义仓位（'+m.why+'约束）</span><b>'+fmt(notional)+' USDT（'+m.f.toFixed(2)+' 倍）</b></div><div><span>数量（名义价值 ÷ 入场价）</span><b>'+qty.toFixed(4)+'</b></div><div><span>估算初始保证金</span><b>'+fmt(margin)+' USDT</b></div><div><span>止损亏损</span><b class="bad">'+fmt(bal*m.loss)+' USDT（'+pc(m.loss)+'）</b></div><div><span>止盈盈利</span><b class="good">'+fmt(bal*m.gain)+' USDT（'+pc(m.gain)+'）</b></div></div><table class="kt"><tr><th>凯利档位</th><th>最终仓位</th><th>止损亏损</th><th>每笔对数增长</th></tr>'+rows+'</table><p class="note">每笔对数增长是几何平均增长率的估计，档位越高波动和回撤越大。胜率与盈亏幅度来自估计，样本建议不少于30笔。未计手续费、资金费率、滑点，请核对币安合约面值与最小下单量。</p>'};
+const IDS=['balance','riskPct','entry','stop','unit','leverage','kP','kK','kB','kA','kBal','kLev','kCap','kEntry','kHist'];
+try{const sv=JSON.parse(localStorage.getItem('goldpro:v1')||'{}');IDS.forEach(i=>{if(sv[i]!==undefined)$(i).value=sv[i]})}catch(e){}
+IDS.forEach(i=>$(i).addEventListener('input',()=>{try{const o={};IDS.forEach(k=>{o[k]=$(k).value});localStorage.setItem('goldpro:v1',JSON.stringify(o))}catch(e){}}));
+let ws,wsTry=0;
+function live(t,ok){const e=$('live');e.textContent=t;e.className='chg'+(ok?' good':'')}
+function connectWS(){try{ws=new WebSocket('wss://fstream.binance.com/ws/xauusdt@miniTicker')}catch(e){live('轮询更新');return}
+ws.onopen=()=>{wsTry=0;live('实时推送',true)};
+ws.onmessage=ev=>{try{const v=+JSON.parse(ev.data).c;if(Number.isFinite(v)&&v>0)setPrice(v)}catch(e){}};
+ws.onclose=()=>{live('轮询更新');if(wsTry<6)setTimeout(connectWS,Math.min(30000,1000*2**wsTry++))};
+ws.onerror=()=>ws.close()}
+$('refresh').onclick=refresh;refresh();connectWS();
+setInterval(()=>{if(!document.hidden)refresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOk>60000)refresh()});
+setInterval(()=>{const s=$('stale'),age=Date.now()-lastOk;if(lastOk&&age>180000){s.hidden=false;s.textContent='行情已超过 '+Math.floor(age/60000)+' 分钟未更新，当前数据可能过期，请勿据此操作。'}else s.hidden=true},15000);
+</script></body></html>
