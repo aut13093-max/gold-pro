@@ -260,4 +260,81 @@ $('refresh').onclick=refresh;refresh();connectWS();
 setInterval(()=>{if(!document.hidden)refresh()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOk>60000)refresh()});
 setInterval(()=>{const s=$('stale'),age=Date.now()-lastOk;if(lastOk&&age>180000){s.hidden=false;s.textContent='行情已超过 '+Math.floor(age/60000)+' 分钟未更新，当前数据可能过期，请勿据此操作。'}else s.hidden=true},15000);
-</script></body></html>
+</script></body></html><style>
+.ofg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.ofp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ofp>div{min-width:0}
+.rw{display:flex;justify-content:space-between;gap:6px;padding:3px 8px;margin-top:2px;font-size:12px;font-variant-numeric:tabular-nums;border-radius:4px}
+.rw span{min-width:56px;text-align:right}.rw span:first-child{flex:1;text-align:left}
+.ofi{width:64px!important;padding:3px 6px!important;margin:0!important;display:inline-block!important}
+@media(max-width:760px){.ofp{grid-template-columns:1fr}.ofg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+(()=>{
+const sec=document.createElement('section');sec.className='card';
+sec.innerHTML=`<h2>订单流（币安 XAUUSDT 实时，仅供参考）</h2>
+<div id="ofSt" class="status">正在连接成交流和盘口流…</div>
+<div class="ofg">
+<div class="metric"><span class="label">主动买入量</span><b id="ofB">--</b></div>
+<div class="metric"><span class="label">主动卖出量</span><b id="ofS">--</b></div>
+<div class="metric"><span class="label">累计 Delta（CVD）</span><b id="ofC">--</b></div>
+<div class="metric"><span class="label">盘口买方占比（前20档）</span><b id="ofI">--</b></div>
+<div class="metric"><span class="label">持仓量 OI（括号为本页变化）</span><b id="ofO">--</b></div>
+<div class="metric"><span class="label">订单流倾向</span><b id="ofV">--</b></div>
+</div>
+<div class="ofp">
+<div><div class="label">近24根5分钟 Delta 柱与 CVD 线（金色）</div><svg id="ofD" viewBox="0 0 300 110" preserveAspectRatio="none" style="width:100%;height:110px;margin-top:6px"></svg></div>
+<div><div class="label">盘口 DOM（上红卖单，下绿买单）</div><div id="ofDom"></div></div>
+<div><div class="label">当前5分钟足迹，价位间距 <input id="ofBin" class="ofi" type="number" value="1" min="0.01" step="0.01"></div><div id="ofFp"></div></div>
+<div><div class="label">挂单热力图（打开页面后累积）</div><canvas id="ofH" width="300" height="120" style="width:100%;height:120px;margin-top:6px;border-radius:10px;background:var(--soft)"></canvas></div>
+<div><div class="label">大单，数量不小于 <input id="ofThr" class="ofi" type="number" value="5" min="0" step="1"></div><div id="ofBig"></div></div>
+<div><div class="label">爆仓</div><div id="ofLiq"></div></div>
+</div>
+<p class="note">只统计币安这一个合约，不代表整个黄金市场。CVD、足迹、热力图从打开页面起累积，成交会先回补最近约1000笔。订单流只作参考，不改变上方的 WAIT 结论。</p>`;
+const mn=document.querySelector('main');mn.insertBefore(sec,mn.children[3]||null);
+const BAR=3e5,num=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:d}):'--',sum=a=>a.reduce((s,x)=>s+x[1],0);
+let bars=[],tot={b:0,s:0},lastId=0,gotT=0,gotD=0,bigs=[],liq={l:0,s:0,list:[]},book=null,snaps=[],lastSnap=0,oi0=null,bin=1;
+const thr=()=>+$('ofThr').value||0;
+const bg=(rgb,f)=>'background:linear-gradient(90deg,rgba('+rgb+',.18) '+(f*100).toFixed(0)+'%,transparent '+(f*100).toFixed(0)+'%)';
+const rw=(cells,st)=>'<div class="rw" style="'+(st||'')+'">'+cells.map(c=>'<span'+(c[1]?' class="'+c[1]+'"':'')+'>'+c[0]+'</span>').join('')+'</div>';
+const tm=T=>new Date(T).toLocaleTimeString();
+function curBar(t){const k=t-t%BAR;let b=bars[bars.length-1];if(b&&k<=b.t)return b;b={t:k,b:0,s:0,fp:new Map()};bars.push(b);if(bars.length>48)bars.shift();return b}
+function ingest(a,big){const q=+a.q,p=+a.p;if(!(q>0&&p>0))return;const sell=!!a.m,b=curBar(+a.T);
+if(sell){b.s+=q;tot.s+=q}else{b.b+=q;tot.b+=q}
+const k=Math.round(p/bin)*bin,key=k.toFixed(4),e=b.fp.get(key)||{p:k,b:0,s:0};if(sell)e.s+=q;else e.b+=q;b.fp.set(key,e);
+if(big&&q>=thr()){bigs.unshift({T:+a.T,q,p,sell});if(bigs.length>8)bigs.pop()}}
+function render(){if(document.hidden)return;const now=Date.now(),cvd=tot.b-tot.s,A=book?book.a.slice(0,20):[],B=book?book.b.slice(0,20):[],ta=sum(A),tb=sum(B),imb=book&&ta+tb>0?tb/(ta+tb):null;
+$('ofB').textContent=num(tot.b);$('ofS').textContent=num(tot.s);
+$('ofC').textContent=(cvd>=0?'+':'')+num(cvd);$('ofC').className=cvd>=0?'good':'bad';
+$('ofI').textContent=imb===null?'--':(imb*100).toFixed(0)+'%';$('ofI').className=imb===null?'':imb>=.5?'good':'bad';
+const l3=bars.slice(-3).reduce((s,x)=>s+x.b-x.s,0),sc=(l3>0?1:l3<0?-1:0)+(imb===null?0:imb>.58?1:imb<.42?-1:0);
+$('ofV').textContent=sc>0?'买方占优':sc<0?'卖方占优':'中性';$('ofV').className=sc>0?'good':sc<0?'bad':'';
+const okT=gotT&&now-gotT<60000,okD=gotD&&now-gotD<5000;
+$('ofSt').className='status'+(okT&&okD?'':' warn');
+$('ofSt').textContent=(okT?'成交流正常':'成交流暂无数据')+'，'+(okD?'盘口流正常':'盘口流暂无数据')+(okT&&okD?'。':'。若持续无数据，可能该合约未开放这些数据流、网络受限或暂时休市。');
+const v=bars.slice(-24);
+if(v.length){const de=v.map(x=>x.b-x.s);let c=0;const cs=de.map(x=>c+=x),mx=Math.max(1e-9,...de.map(Math.abs)),bw=300/24,lo=Math.min(...cs),hi=Math.max(...cs);
+$('ofD').innerHTML='<line x1="0" x2="300" y1="55" y2="55" stroke="#e3e8ee"/>'+de.map((x,i)=>{const h=Math.abs(x)/mx*50;return '<rect x="'+(i*bw+1).toFixed(1)+'" y="'+(x>=0?55-h:55).toFixed(1)+'" width="'+(bw-2).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+(x>=0?'#0e9f6e':'#d9453d')+'" opacity=".8"/>'}).join('')+(cs.length>1?'<polyline fill="none" stroke="#b7791f" stroke-width="2" vector-effect="non-scaling-stroke" points="'+cs.map((y,i)=>(i*bw+bw/2).toFixed(1)+','+(105-(y-lo)/((hi-lo)||1)*100).toFixed(1)).join(' ')+'"/>':'')}
+if(book){const a8=book.a.slice(0,8),b8=book.b.slice(0,8),m=Math.max(1e-9,...a8.map(x=>x[1]),...b8.map(x=>x[1]));
+$('ofDom').innerHTML=a8.slice().reverse().map(x=>rw([[fmt(x[0]),'bad'],[num(x[1])]],bg('217,69,61',x[1]/m))).join('')+b8.map(x=>rw([[fmt(x[0]),'good'],[num(x[1])]],bg('14,159,110',x[1]/m))).join('')}
+const c=bars[bars.length-1];
+if(c&&c.fp.size){const e=[...c.fp.values()].sort((x,y)=>y.p-x.p),i=Math.max(0,e.findIndex(x=>x.p<=(px||x.p))),r=e.slice(Math.max(0,i-8),i+8),poc=e.reduce((m,x)=>x.b+x.s>m.b+m.s?x:m,e[0]);
+$('ofFp').innerHTML=rw([['价位'],['卖'],['买']],'color:var(--muted)')+r.map(x=>rw([[fmt(x.p)+(x===poc?' POC':'')],[num(x.s)],[num(x.b)]],x.b>0&&x.b>=3*x.s?'background:var(--greenbg)':x.s>0&&x.s>=3*x.b?'background:var(--redbg)':'')).join('')}
+$('ofBig').innerHTML=bigs.length?bigs.map(x=>rw([[tm(x.T)],[x.sell?'卖':'买',x.sell?'bad':'good'],[num(x.q)],[fmt(x.p)]])).join(''):'<div class="small muted" style="padding:4px 8px">暂无达到阈值的大单</div>';
+$('ofLiq').innerHTML=rw([['多头爆仓累计','bad'],[fmt(liq.l)+' USDT']])+rw([['空头爆仓累计','good'],[fmt(liq.s)+' USDT']])+(liq.list.length?liq.list.map(x=>rw([[tm(x.T)],[x.long?'多头':'空头',x.long?'bad':'good'],[num(x.q)],[fmt(x.p)]])).join(''):'<div class="small muted" style="padding:4px 8px">尚无爆仓事件</div>');
+if(book&&now-lastSnap>2000){snaps.push({a:book.a.slice(),b:book.b.slice()});if(snaps.length>150)snaps.shift();lastSnap=now}
+const g=$('ofH').getContext('2d');g.clearRect(0,0,300,120);
+if(snaps.length){let lo=1e18,hi=0,qm=1e-9;snaps.forEach(s=>s.a.concat(s.b).forEach(x=>{lo=Math.min(lo,x[0]);hi=Math.max(hi,x[0]);qm=Math.max(qm,x[1])}));const sp=hi-lo||1,cw=2;
+snaps.forEach((s,i)=>{s.b.forEach(x=>{g.fillStyle='rgba(14,159,110,'+(Math.min(1,x[1]/qm)*.9).toFixed(2)+')';g.fillRect(i*cw,116-(x[0]-lo)/sp*112,cw+.5,4)});s.a.forEach(x=>{g.fillStyle='rgba(217,69,61,'+(Math.min(1,x[1]/qm)*.9).toFixed(2)+')';g.fillRect(i*cw,116-(x[0]-lo)/sp*112,cw+.5,4)})})}}
+function wsOpen(url,fn){let n=0;const go=()=>{let w;try{w=new WebSocket(url)}catch(e){return}w.onopen=()=>{n=0};w.onmessage=e=>{try{fn(JSON.parse(e.data))}catch(x){}};w.onclose=()=>{if(n<8)setTimeout(go,Math.min(30000,1000*2**n++))};w.onerror=()=>w.close()};go()}
+async function oiPoll(){try{const r=await get(API+'/openInterest?symbol=XAUUSDT'),v=+r.openInterest;if(!Number.isFinite(v))return;if(oi0===null)oi0=v;$('ofO').textContent=num(v)+(v!==oi0?'（'+(v>oi0?'+':'')+num(v-oi0)+'）':'')}catch(e){}}
+$('ofBin').onchange=()=>{const v=+$('ofBin').value;if(v>0){bin=v;bars.forEach(b=>b.fp.clear())}};
+(async()=>{
+try{const r=await get(API+'/aggTrades?symbol=XAUUSDT&limit=1000');r.forEach(a=>{ingest(a,false);lastId=Math.max(lastId,+a.a)})}catch(e){}
+wsOpen('wss://fstream.binance.com/market/stream?streams=xauusdt@aggTrade/xauusdt@forceOrder',m=>{const d=m.data||m;
+if(d.e==='aggTrade'){gotT=Date.now();if(+d.a>lastId){lastId=+d.a;ingest(d,true)}}
+else if(d.e==='forceOrder'&&d.o){const o=d.o,q=+o.z||+o.q,p=+o.ap||+o.p,long=o.S==='SELL';if(q>0&&p>0){if(long)liq.l+=q*p;else liq.s+=q*p;liq.list.unshift({T:+o.T,q,p,long});if(liq.list.length>6)liq.list.pop()}}});
+wsOpen('wss://fstream.binance.com/public/ws/xauusdt@depth20@100ms',d=>{const b=d.b||d.bids,a=d.a||d.asks;if(!b||!a)return;const f=l=>l.map(x=>[+x[0],+x[1]]).filter(x=>x[1]>0);book={b:f(b).sort((x,y)=>y[0]-x[0]),a:f(a).sort((x,y)=>x[0]-y[0])};gotD=Date.now()});
+oiPoll();setInterval(oiPoll,30000);setInterval(render,1000)})();
+})();
+</script>
