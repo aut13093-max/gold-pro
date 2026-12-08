@@ -148,7 +148,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 16px 28px
     <label>计划入场价<input id="entry" type="number" placeholder="输入计划入场价"></label>
     <label>止损价<input id="stop" type="number" placeholder="输入止损价"></label>
     <label>每单位合约价值（USDT/价格单位）<input id="unit" type="number" value="1" min="0.000001"></label>
-    <label>杠杆（最高10倍）<input id="leverage" type="number" value="5" min="1" max="10"></label>
+    <label>杠杆（最高20倍）<input id="leverage" type="number" value="10" min="1" max="20"></label>
    </div>
    <button id="calc" class="primary">计算风险仓位</button>
   </div>
@@ -166,7 +166,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 16px 28px
     <label>平均盈利幅度（价格涨跌 %）<input id="kB" type="number" value="1" min="0.01" step="0.01"></label>
     <label>平均亏损幅度（止损距离 %）<input id="kA" type="number" value="0.5" min="0.01" step="0.01"></label>
     <label>账户余额（USDT）<input id="kBal" type="number" value="1000" min="0"></label>
-    <label>杠杆上限（最高10倍）<input id="kLev" type="number" value="5" min="1" max="10"></label>
+    <label>杠杆上限（最高20倍）<input id="kLev" type="number" value="10" min="1" max="20"></label>
     <label>单笔最大风险（占账户 %）<input id="kCap" type="number" value="1" min="0.1" max="5" step="0.1"></label>
     <label>入场价（留空用现价）<input id="kEntry" type="number" placeholder="默认现价"></label>
    </div>
@@ -224,16 +224,17 @@ if(!w.length||!d.length||!h.length)throw new Error('币安返回空K线，暂不
 catch(e){$('connection').className='status error';$('connection').textContent='数据连接失败：'+e.message+'。未使用其他品种或模拟价格替代；请稍后重试。';$('verdict').textContent='WAIT';$('reason').textContent='行情源不可用，禁止输出交易方向。'}
 finally{busy=false;$('refresh').disabled=false;$('refresh').textContent='刷新行情'}}
 $('calc').onclick=()=>{const bal=+$('balance').value,pct=+$('riskPct').value,entry=+$('entry').value,stop=+$('stop').value,unit=+$('unit').value,lev=+$('leverage').value,out=$('riskResult');
-if(!(bal>0&&pct>0&&pct<=1&&entry>0&&stop>0&&unit>0&&lev>=1&&lev<=10&&entry!==stop)){out.className='status error';out.textContent='输入无效：风险比例最高1%，杠杆最高10倍，入场价和止损价必须不同。';return}
+if(!(bal>0&&pct>0&&pct<=1&&entry>0&&stop>0&&unit>0&&lev>=1&&lev<=20&&entry!==stop)){out.className='status error';out.textContent='输入无效：风险比例最高1%，杠杆最高20倍，入场价和止损价必须不同。';return}
 const risk=bal*pct/100,qty=risk/(Math.abs(entry-stop)*unit),notional=qty*entry*unit,margin=notional/lev;
-out.className='';out.innerHTML='<div class="res"><div class="wide"><span>最大计划亏损</span><b>'+fmt(risk)+' USDT</b></div><div><span>理论数量</span><b>'+qty.toFixed(4)+'</b></div><div><span>名义价值</span><b>'+fmt(notional)+' USDT</b></div><div class="wide" style="background:var(--soft)"><span>估算初始保证金</span><b style="color:var(--ink)">'+fmt(margin)+' USDT</b></div></div><p class="note">未计手续费、资金费率、滑点及币安实际合约面值/数量步进。</p>'};
+const liq=1/lev-.005,sd=Math.abs(entry-stop)/entry,lw=sd>=liq*.7?'<p class="note bad">止损距离约 '+(sd*100).toFixed(2)+'%，已接近或超过估算强平距离 '+(liq*100).toFixed(2)+'%，止损可能来不及触发。请降低杠杆或缩小止损距离。</p>':'<p class="note">估算强平距离约 '+(liq*100).toFixed(2)+'%（逐仓，维持保证金率按0.5%粗估），止损距离 '+(sd*100).toFixed(2)+'%，占强平距离的 '+(sd/liq*100).toFixed(0)+'%。</p>';
+out.className='';out.innerHTML='<div class="res"><div class="wide"><span>最大计划亏损</span><b>'+fmt(risk)+' USDT</b></div><div><span>理论数量</span><b>'+qty.toFixed(4)+'</b></div><div><span>名义价值</span><b>'+fmt(notional)+' USDT</b></div><div class="wide" style="background:var(--soft)"><span>估算初始保证金</span><b style="color:var(--ink)">'+fmt(margin)+' USDT</b></div></div>'+lw+'<p class="note">未计手续费、资金费率、滑点及币安实际合约面值/数量步进。</p>'};
 $('kAtr').onclick=()=>{const o=$('kResult');if(!data.h.length||!Number.isFinite(px)){o.className='status error';o.textContent='行情尚未加载，暂时无法按ATR填入。';return}const av=atr(data.h);$('kA').value=(av*1.5/px*100).toFixed(2);$('kB').value=(av*3/px*100).toFixed(2);o.className='status';o.textContent='已按4H ATR14（'+fmt(av)+'）填入：止损1.5倍ATR，止盈3倍ATR。胜率请按你自己的回测填写。'};
 $('kCalc').onclick=()=>{const o=$('kResult'),err=m=>{o.className='status error';o.textContent=m},bal=+$('kBal').value,lev=+$('kLev').value,k=+$('kK').value,cap=+$('kCap').value/100,entry=+$('kEntry').value||px;
 let p=+$('kP').value/100,b=+$('kB').value/100,a=+$('kA').value/100,src='公式模式',emp=null;
 const hist=$('kHist').value.split(/[\s,;，；]+/).filter(Boolean).map(Number).filter(Number.isFinite).map(x=>x/100);
 const avg=x=>x.reduce((s,v)=>s+v,0)/x.length;
 if(hist.length>=10){const w=hist.filter(x=>x>0),l=hist.filter(x=>x<0);if(!w.length||!l.length){err('历史样本需要同时包含盈利和亏损的交易。');return}p=w.length/hist.length;b=avg(w);a=-avg(l);emp=hist;src='历史样本模式（'+hist.length+'笔）'}
-if(!(p>0&&p<1&&b>0&&a>0&&bal>0&&lev>=1&&lev<=10&&k>0&&k<=1&&cap>0&&cap<=.05&&entry>0)){err('输入无效：胜率须在0到100之间，盈亏幅度须大于0，凯利系数0到1，杠杆1到10倍，单笔风险最高5%，且需要有入场价或现价。');return}
+if(!(p>0&&p<1&&b>0&&a>0&&bal>0&&lev>=1&&lev<=20&&k>0&&k<=1&&cap>0&&cap<=.05&&entry>0)){err('输入无效：胜率须在0到100之间，盈亏幅度须大于0，凯利系数0到1，杠杆1到20倍，单笔风险最高5%，且需要有入场价或现价。');return}
 const q=1-p,exp=p*b-q*a;
 const g=f=>emp?emp.reduce((s,r)=>s+Math.log(1+f*r),0)/emp.length:(1-f*a>0?p*Math.log(1+f*b)+q*Math.log(1-f*a):-Infinity);
 let fs=p/a-q/b;
@@ -242,8 +243,9 @@ if(!(fs>0)){err('单笔期望为 '+(exp*100).toFixed(2)+'%，凯利比例不为�
 const fR=cap/a,fL=lev,pc=x=>(x*100).toFixed(2)+'%';
 const plan=m=>{const fk=fs*m,f=Math.min(fk,fR,fL),why=f===fL&&fL<=fR&&fL<fk?'杠杆上限':f===fR&&fR<fk?'单笔风险上限':'凯利仓位';return{fk,f,why,loss:f*a,gain:f*b,g:g(f)}};
 const m=plan(k),notional=bal*m.f,qty=notional/entry,margin=notional/lev;
+const liq=1/lev-.005,lw=a>=liq*.7?'<p class="note bad">平均亏损幅度 '+(a*100).toFixed(2)+'% 已接近或超过估算强平距离 '+(liq*100).toFixed(2)+'%，请降低杠杆或缩小止损。</p>':'<p class="note">估算强平距离约 '+(liq*100).toFixed(2)+'%（逐仓，维持保证金率按0.5%粗估），平均亏损幅度占其 '+(a/liq*100).toFixed(0)+'%。</p>';
 const rows=[['全凯利',1],['半凯利',.5],['四分之一凯利',.25]].map(([n,x])=>{const r=plan(x);return '<tr><td>'+n+'</td><td>'+r.f.toFixed(2)+' 倍</td><td>'+pc(r.loss)+'</td><td>'+pc(r.g)+'</td></tr>'}).join('');
-o.className='';o.innerHTML='<div class="res"><div><span>全凯利仓位 f*（'+src+'）</span><b>'+fs.toFixed(2)+' 倍净值</b></div><div><span>单笔期望（占仓位）</span><b>'+pc(exp)+'</b></div><div class="wide"><span>建议名义仓位（'+m.why+'约束）</span><b>'+fmt(notional)+' USDT（'+m.f.toFixed(2)+' 倍）</b></div><div><span>数量（名义价值 ÷ 入场价）</span><b>'+qty.toFixed(4)+'</b></div><div><span>估算初始保证金</span><b>'+fmt(margin)+' USDT</b></div><div><span>止损亏损</span><b class="bad">'+fmt(bal*m.loss)+' USDT（'+pc(m.loss)+'）</b></div><div><span>止盈盈利</span><b class="good">'+fmt(bal*m.gain)+' USDT（'+pc(m.gain)+'）</b></div></div><table class="kt"><tr><th>凯利档位</th><th>最终仓位</th><th>止损亏损</th><th>每笔对数增长</th></tr>'+rows+'</table><p class="note">每笔对数增长是几何平均增长率的估计，档位越高波动和回撤越大。胜率与盈亏幅度来自估计，样本建议不少于30笔。未计手续费、资金费率、滑点，请核对币安合约面值与最小下单量。</p>'};
+o.className='';o.innerHTML='<div class="res"><div><span>全凯利仓位 f*（'+src+'）</span><b>'+fs.toFixed(2)+' 倍净值</b></div><div><span>单笔期望（占仓位）</span><b>'+pc(exp)+'</b></div><div class="wide"><span>建议名义仓位（'+m.why+'约束）</span><b>'+fmt(notional)+' USDT（'+m.f.toFixed(2)+' 倍）</b></div><div><span>数量（名义价值 ÷ 入场价）</span><b>'+qty.toFixed(4)+'</b></div><div><span>估算初始保证金</span><b>'+fmt(margin)+' USDT</b></div><div><span>止损亏损</span><b class="bad">'+fmt(bal*m.loss)+' USDT（'+pc(m.loss)+'）</b></div><div><span>止盈盈利</span><b class="good">'+fmt(bal*m.gain)+' USDT（'+pc(m.gain)+'）</b></div></div>'+lw+'<table class="kt"><tr><th>凯利档位</th><th>最终仓位</th><th>止损亏损</th><th>每笔对数增长</th></tr>'+rows+'</table><p class="note">每笔对数增长是几何平均增长率的估计，档位越高波动和回撤越大。胜率与盈亏幅度来自估计，样本建议不少于30笔。未计手续费、资金费率、滑点，请核对币安合约面值与最小下单量。</p>'};
 const IDS=['balance','riskPct','entry','stop','unit','leverage','kP','kK','kB','kA','kBal','kLev','kCap','kEntry','kHist'];
 try{const sv=JSON.parse(localStorage.getItem('goldpro:v1')||'{}');IDS.forEach(i=>{if(sv[i]!==undefined)$(i).value=sv[i]})}catch(e){}
 IDS.forEach(i=>$(i).addEventListener('input',()=>{try{const o={};IDS.forEach(k=>{o[k]=$(k).value});localStorage.setItem('goldpro:v1',JSON.stringify(o))}catch(e){}}));
